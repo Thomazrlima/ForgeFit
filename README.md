@@ -2,9 +2,9 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Status-Em%20desenvolvimento-green?style=for-the-badge&logo=github" alt="Status" />
   <img src="https://img.shields.io/github/repo-size/Thomazrlima/ForgeFit?style=for-the-badge&logo=github" alt="Repository Size" />
-  <img src="https://img.shields.io/github/languages/count/Thomazrlima/ForgeFit?style=for-the-badge&logo=python" alt="Language Count" />
+  <img src="https://img.shields.io/github/languages/count/Thomazrlima/ForgeFit?style=for-the-badge&logo=github" alt="Language Count" />
   <img src="https://img.shields.io/github/commit-activity/t/Thomazrlima/ForgeFit?style=for-the-badge&logo=github" alt="Commit Activity" />
-  <a href="LICENSE.md"><img src="https://img.shields.io/github/license/Thomazrlima/ForgeFit?style=for-the-badge" alt="License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Thomazrlima/ForgeFit?style=for-the-badge" alt="License" /></a>
 </p>
 
 <p align="center">
@@ -15,6 +15,7 @@
   <a href="#-sobre-o-projeto">Sobre</a> •
   <a href="#-funcionalidades-principais">Funcionalidades</a> •
   <a href="#-demonstração">Demonstração</a> •
+  <a href="#executar-localmente">Executar</a> •
   <a href="#-distribuição-de-tarefas">Tarefas</a> •
   <a href="#-domínio-de-negócio">Domínio</a> •
   <a href="#-nossa-equipe">Equipe</a>
@@ -22,10 +23,17 @@
 
 ## 🤔 **Sobre o Projeto**
 
-O **ForgeFit** é um sistema de gerenciamento de academias voltado a modernizar a administração de aulas, alunos, professores e treinos. Desenvolvido com **Design Patterns**, oferece uma arquitetura robusta e escalável, garantindo organização, eficiência e facilidade de manutenção.
+O **ForgeFit** é um sistema de gerenciamento de academias voltado a modernizar a administração de aulas, alunos, professores e treinos. O projeto combina React e TypeScript na interface com Java 17, Spring Boot e módulos Maven que separam domínio, aplicação e infraestrutura. As regras de negócio são tratadas como parte do produto, da reserva de aula à frequência.
 
-### 🚀 **Acesse o sistema em produção:**
-**[https://forgefit.vercel.app/](https://forgefit.vercel.app/)**
+### 🚀 **Demonstração da interface**
+**[forgefit.vercel.app](https://forgefit.vercel.app/)**
+
+O endereço é uma referência da interface. Os serviços de backend e persistência devem ser executados separadamente para testar os fluxos integrados; a disponibilidade de uma API pública não está documentada aqui.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Thomazrlima/Thomazrlima.github.io/ce492246c36cf9233dd19dc7a5b90569da24e15f/images/projects/forgefit-screen.webp" alt="Tela de aulas do ForgeFit, com horários e opções de reserva" width="100%" />
+  <br /><sub>Interface em execução local com dados de demonstração do próprio projeto.</sub>
+</p>
 
 ---
 
@@ -73,6 +81,43 @@ O **ForgeFit** é um sistema de gerenciamento de academias voltado a modernizar 
 ## 🎥 **Demonstração**
 
 [https://github.com/user-attachments/assets/db85e843-5f2e-4016-97b2-3882f07513c1](https://github.com/user-attachments/assets/db85e843-5f2e-4016-97b2-3882f07513c1)
+
+---
+
+<a id="executar-localmente"></a>
+## Executar localmente
+
+**Pré-requisitos:** Java 17, Maven, Node.js e pnpm.
+
+O projeto Maven fica em [projeto/](projeto) e organiza os módulos por responsabilidade:
+
+```text
+projeto/
+├── frontend/        # React + Vite (src/main/react)
+├── backend/         # API Spring Boot
+├── aplicacao/       # serviços e casos de uso
+├── dominio/         # entidades e regras de negócio
+└── infraestrutura/  # implementações de persistência
+```
+
+Da raiz do repositório, compile e instale os módulos necessários à API. O perfil H2 permite desenvolvimento local em memória, sem exigir PostgreSQL:
+
+```bash
+mvn -f projeto/pom.xml -pl backend -am install -DskipTests
+mvn -f projeto/backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=h2
+```
+
+A API fica na porta `8080`. Em outro terminal:
+
+```bash
+cd projeto/frontend/src/main/react
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Para conferências de qualidade, o frontend disponibiliza `pnpm lint` e `pnpm build`; o backend declara dependências de teste do Spring Boot e pode ser verificado com `mvn -f projeto/pom.xml -pl backend -am test`, a partir da raiz.
+
+O perfil H2 usa um banco temporário. Para persistência no PostgreSQL, consulte [as propriedades do backend](projeto/backend/src/main/resources/application.properties) e configure suas próprias credenciais. Use o MailHog local para testar notificações, sem envio a destinatários reais.
 
 ---
 
@@ -143,19 +188,19 @@ O **MailHog** é um servidor SMTP de teste que captura emails enviados durante o
    
    Esta rotina verifica todos os alunos e aplica bloqueios automaticamente se necessário.
 
-4. **Registre 3 faltas para um aluno** (use aulas diferentes):
+4. **Registre 3 faltas para um aluno de teste** (use aulas diferentes e datas dos últimos 30 dias). O exemplo usa IDs do conjunto demonstrativo; ajuste-os às aulas e ao aluno do seu banco local:
 
    ```powershell
    # Primeira falta (aula 1)
-   $body = @{alunoMatricula='ALU005'; aulaId=1; data='2025-12-10'; tipoRegistro='FALTA'} | ConvertTo-Json
+   $body = @{alunoMatricula='ALU005'; aulaId=1; data=(Get-Date).AddDays(-1).ToString('yyyy-MM-dd'); tipoRegistro='FALTA'} | ConvertTo-Json
    Invoke-RestMethod -Uri 'http://localhost:8080/api/frequencia' -Method Post -ContentType 'application/json' -Body $body
 
    # Segunda falta (aula 2)
-   $body = @{alunoMatricula='ALU005'; aulaId=2; data='2025-12-09'; tipoRegistro='FALTA'} | ConvertTo-Json
+   $body = @{alunoMatricula='ALU005'; aulaId=2; data=(Get-Date).AddDays(-2).ToString('yyyy-MM-dd'); tipoRegistro='FALTA'} | ConvertTo-Json
    Invoke-RestMethod -Uri 'http://localhost:8080/api/frequencia' -Method Post -ContentType 'application/json' -Body $body
 
    # Terceira falta (aula 3) - Aciona o bloqueio!
-   $body = @{alunoMatricula='ALU005'; aulaId=3; data='2025-12-08'; tipoRegistro='FALTA'} | ConvertTo-Json
+   $body = @{alunoMatricula='ALU005'; aulaId=3; data=(Get-Date).AddDays(-3).ToString('yyyy-MM-dd'); tipoRegistro='FALTA'} | ConvertTo-Json
    Invoke-RestMethod -Uri 'http://localhost:8080/api/frequencia' -Method Post -ContentType 'application/json' -Body $body
    ```
 
@@ -249,10 +294,10 @@ As guildas estimulam o espírito de equipe e participação, enquanto o sistema 
 ## 🎨 **Prototipagem**
 
 ### **Protótipo de Baixa Fidelidade**
-<img width="1913" height="674" alt="Protótipo" src="https://github.com/Thomazrlima/ForgeFit/blob/main/entregaveis/prototipo/Prototipo_de_baixa.svg" />
+<img width="1913" height="674" alt="Protótipo" src="./entregaveis/prototipo/Prototipo_de_baixa.svg" />
 
 ### **Mapa de Histórias**
-<img width="1913" height="674" alt="Mapa de Histórias" src="https://github.com/Thomazrlima/ForgeFit/blob/main/entregaveis/mapa/ForgeFit%20-%20Mapa%20de%20Hist%C3%B3rias%20do%20Usu%C3%A1rio%20(2025-10-02%2001-08-36).png" />
+<img width="1913" height="674" alt="Mapa de Histórias" src="./entregaveis/mapa/ForgeFit%20-%20Mapa%20de%20Hist%C3%B3rias%20do%20Usu%C3%A1rio%20(2025-10-02%2001-08-36).png" />
 
 ---
 
